@@ -1,0 +1,39 @@
+name: SRIHash Frontend Supply-Chain Gate
+description: "Audit HTML and CDN script tags in CI for missing Subresource Integrity hashes and CSP drift."
+branding:
+  icon: shield
+  color: green
+inputs:
+  html:
+    description: Path to the HTML file or template to audit
+    required: false
+    default: index.html
+  format:
+    description: Output format (github, markdown, sarif, json, text)
+    required: false
+    default: github
+  fail-on:
+    description: Minimum finding severity that fails the gate (critical, high, medium, low, none)
+    required: false
+    default: high
+  allow-hosts:
+    description: Comma-separated third-party script hosts approved for PCI DSS 6.4.3
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: '1.3.13'
+    - shell: bash
+      env:
+        HTML_FILE: ${{ inputs.html }}
+        FORMAT: ${{ inputs.format }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        ALLOW_HOSTS: ${{ inputs.allow-hosts }}
+      run: |
+        set -eu
+        args=(check "--workspace=${GITHUB_WORKSPACE:?}" "--format=$FORMAT" "--fail-on=$FAIL_ON")
+        args+=("--allow-hosts=$ALLOW_HOSTS" -- "$HTML_FILE")
+        (cd "${GITHUB_ACTION_PATH:?}" && bun --no-env-file "$GITHUB_ACTION_PATH/src/cli.ts" "${args[@]}")
